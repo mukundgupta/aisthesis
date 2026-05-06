@@ -119,18 +119,18 @@ var destinations = [
 
 // ══ DATA FRAGMENTS ══
 (function () {
-  var c = document.getElementById('dataFrags');
-  var texts = ['PT-TRANSIT', 'NMI-LINK', 'SENSORY-OK', 'TIER-II', 'FIDELITY', 'OVERRIDE', 'SPATIAL', 'ARCHIVE', 'RELAY-NET', 'CALIBRATE', '0-TC', 'CONNECTED'];
-  for (var i = 0; i < 12; i++) {
-    var f = document.createElement('div');
-    f.className = 'data-frag';
-    f.textContent = texts[i % texts.length];
-    f.style.left = (5 + Math.random() * 90) + '%';
-    f.style.top = (100 + Math.random() * 20) + '%';
-    f.style.animationDuration = (18 + Math.random() * 20) + 's';
-    f.style.animationDelay = (Math.random() * 15) + 's';
-    c.appendChild(f);
-  }
+    var c = document.getElementById('dataFrags');
+    var texts = ['PT-TRANSIT', 'NMI-LINK', 'SENSORY-OK', 'TIER-II', 'FIDELITY', 'OVERRIDE', 'SPATIAL', 'ARCHIVE', 'RELAY-NET', 'CALIBRATE', '0-TC', 'CONNECTED'];
+    for (var i = 0; i < 12; i++) {
+        var f = document.createElement('div');
+        f.className = 'data-frag';
+        f.textContent = texts[i % texts.length];
+        f.style.left = (5 + Math.random() * 90) + '%';
+        f.style.top = (100 + Math.random() * 20) + '%';
+        f.style.animationDuration = (18 + Math.random() * 20) + 's';
+        f.style.animationDelay = (Math.random() * 15) + 's';
+        c.appendChild(f);
+    }
 })();
 
 // ══ CURSOR ══
@@ -168,6 +168,38 @@ var opId = 'PT-' + rc(6);
 var sessId = rc(4) + '-' + rc(4);
 var credits = Math.floor(42 + Math.random() * 35);
 var sessionStart = Date.now();
+
+// ══ TRANSITION SYSTEM ══
+function playTransition(type, callback, duration) {
+    duration = duration || 700;
+    var overlay = document.createElement('div');
+    overlay.className = 'transition-overlay active ' + type;
+
+    // Add streaks
+    var streaks = document.createElement('div');
+    streaks.className = 'trans-streaks';
+    for (var i = 0; i < 8; i++) {
+        var s = document.createElement('div');
+        s.className = 'trans-streak';
+        s.style.top = (20 + Math.random() * 60) + '%';
+        s.style.width = (30 + Math.random() * 40) + '%';
+        s.style.left = (Math.random() * 30) + '%';
+        s.style.animationDelay = (Math.random() * .2) + 's';
+        streaks.appendChild(s);
+    }
+    overlay.appendChild(streaks);
+    document.body.appendChild(overlay);
+
+    // At midpoint, run callback
+    setTimeout(function () {
+        if (callback) callback();
+    }, duration * 0.45);
+
+    // Remove overlay
+    setTimeout(function () {
+        overlay.remove();
+    }, duration);
+}
 
 // Session timer
 setInterval(function () {
@@ -222,10 +254,9 @@ function enterSpace() {
     sp.classList.add('on');
     document.getElementById('pOpId').textContent = opId;
     document.getElementById('pSessId').textContent = sessId;
-    document.getElementById('pCredits').textContent = credits + ' / 200 TC';
-    document.getElementById('pPhysCred').textContent = credits + ' TC';
+    document.getElementById('pPhysCred').textContent = credits + ' / 200 TC';
     document.getElementById('pTier').textContent = 'II \u2014 Standard';
-    document.getElementById('topCredits').textContent = credits + ' TC';
+    document.getElementById('topCredits').textContent = credits + '/200 TC (physical)';
     setTimeout(function () { sp.classList.add('vis'); }, 100);
 }
 
@@ -248,18 +279,24 @@ function enterSpace() {
 document.getElementById('coreOrb').addEventListener('click', function (e) {
     e.stopPropagation();
     orbWrap.classList.add('clicking');
+    orbWrap.classList.add('react');
     setTimeout(function () {
-        orbWrap.classList.remove('clicking');
-        openDestinations();
-    }, 350);
+        orbWrap.classList.remove('clicking', 'react');
+        playTransition('flash', function () {
+            openDestinations();
+        }, 600);
+    }, 400);
 });
 document.getElementById('orbPrompt').addEventListener('click', function (e) {
     e.stopPropagation();
     orbWrap.classList.add('clicking');
+    orbWrap.classList.add('react');
     setTimeout(function () {
-        orbWrap.classList.remove('clicking');
-        openDestinations();
-    }, 350);
+        orbWrap.classList.remove('clicking', 'react');
+        playTransition('flash', function () {
+            openDestinations();
+        }, 600);
+    }, 400);
 });
 
 // ══ DESTINATIONS ══
@@ -279,8 +316,9 @@ function openDestinations() {
             '<div class="dest-card-desc">' + dest.desc + '</div>' +
             '<div class="dest-card-meta">' +
             '<div class="dest-meta-item">Fidelity: <span class="meta-val">' + (dest.fidelity > 0 ? dest.fidelity + '%' : '\u2014') + '</span></div>' +
-            '<div class="dest-meta-item">Credits: <span class="meta-val" style="color:var(--green)">0 TC</span></div>' +
             '<div class="dest-meta-item">Channels: <span class="meta-val">5/5</span></div>' +
+            '<div class="dest-meta-item">TC Cost: <span class="meta-val" style="color:var(--green)">None</span></div>' +
+            '<div class="dest-meta-item">Source: <span class="meta-val">' + (dest.year !== 'N/A' ? dest.year : 'Generated') + '</span></div>' +
             '</div>' +
             '<div class="dest-card-action">Begin Transit \u2192</div>';
 
@@ -296,18 +334,25 @@ function openDestinations() {
 document.getElementById('destClose').addEventListener('click', function () {
     var panel = document.getElementById('destPanel');
     panel.classList.add('closing');
-    setTimeout(function () {
+    playTransition('flash', function () {
         panel.classList.remove('on', 'closing');
-    }, 400);
+    }, 600);
 });
 
 // ══ TRANSIT LOADING ══
 function beginTransit(dest) {
-    document.getElementById('destPanel').classList.remove('on');
+    // Transition out of destinations panel
+    var destPanel = document.getElementById('destPanel');
+    destPanel.classList.add('closing');
 
     // Flash orb
     orbWrap.classList.add('react');
-    setTimeout(function () { orbWrap.classList.remove('react'); }, 500);
+    setTimeout(function () { orbWrap.classList.remove('react'); }, 600);
+
+    // Warp transition covers the switch
+    playTransition('warp-out', function () {
+        destPanel.classList.remove('on', 'closing');
+    }, 600);
 
     setTimeout(function () {
         var ls = document.getElementById('loadScreen');
@@ -351,26 +396,253 @@ function beginTransit(dest) {
 
         // Show world after loading
         setTimeout(function () {
-            ls.classList.remove('on');
-            document.getElementById('loadText').textContent = texts[0];
-            document.getElementById('loadName').className = 'load-dest-name';
-            document.getElementById('loadDetails').className = 'load-details';
-            document.getElementById('loadChannels').className = 'load-channels';
-            showWorld(dest);
+            playTransition('flash', function () {
+                ls.classList.remove('on');
+                document.getElementById('loadText').textContent = texts[0];
+                document.getElementById('loadName').className = 'load-dest-name';
+                document.getElementById('loadDetails').className = 'load-details';
+                document.getElementById('loadChannels').className = 'load-channels';
+                showWorld(dest);
+            }, 700);
         }, 4200);
     }, 400);
 }
 
-// ══ WORLD VIEW ══
+// ══ WORLD VIEW — PERCEPTUAL CONSTRUCTION ══
+var worldAnimFrame = null;
+
+// Environment type determines visual style
+function getEnvStyle(dest) {
+    var t = dest.type.toLowerCase();
+    if (t === 'archived' || t === 'reconstructed') return 'natural';
+    if (t === 'live mirror') return 'urban';
+    return 'synthetic';
+}
+
 function showWorld(dest) {
     var wv = document.getElementById('worldView');
-    document.getElementById('worldMapName').textContent = dest.name;
-    document.getElementById('worldMapLabel').textContent = dest.type + ' Environment \u2014 ' + dest.location;
-    document.getElementById('wiType').textContent = dest.type;
-    document.getElementById('wiFidelity').textContent = dest.fidelity + '%';
+    var canvas = document.getElementById('worldCanvas');
+    var ctx = canvas.getContext('2d');
+    var hud = document.querySelector('.world-hud');
+    var constructText = document.getElementById('worldConstructText');
+
+    // Setup
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    document.getElementById('worldLabel').textContent = dest.type + ' Environment \u2014 ' + dest.location;
+    document.getElementById('worldNameDisplay').textContent = dest.name;
+    document.getElementById('worldTypeDisplay').textContent = dest.type + ' \u2014 ' + dest.fidelity + '% Fidelity';
+    document.getElementById('wibFidelity').textContent = dest.fidelity + '%';
+
+    hud.classList.remove('visible');
+    constructText.classList.remove('hidden');
     wv.classList.add('on');
+
+    var envStyle = getEnvStyle(dest);
+    var particles = [];
+    var lines = [];
+    var startTime = Date.now();
+    var constructionDuration = 5000; // 5 seconds to build
+    var w = canvas.width, h = canvas.height;
+
+    // Generate particles based on environment type
+    var numParticles = 200;
+    for (var i = 0; i < numParticles; i++) {
+        var p = {
+            x: Math.random() * w,
+            y: Math.random() * h,
+            targetX: 0,
+            targetY: 0,
+            size: 1 + Math.random() * 2,
+            alpha: 0,
+            speed: 0.5 + Math.random() * 1.5
+        };
+
+        if (envStyle === 'natural') {
+            // Particles form horizon, mountains, sky gradient
+            if (i < 60) {
+                // Horizon line
+                p.targetX = (i / 60) * w;
+                p.targetY = h * 0.55 + (Math.random() - 0.5) * 4;
+            } else if (i < 120) {
+                // Mountain shapes
+                var mx = ((i - 60) / 60) * w;
+                var peak = Math.sin((i - 60) / 60 * Math.PI * 3) * h * 0.15;
+                p.targetX = mx;
+                p.targetY = h * 0.55 - Math.abs(peak) - Math.random() * 20;
+            } else {
+                // Sky / atmosphere particles
+                p.targetX = Math.random() * w;
+                p.targetY = Math.random() * h * 0.5;
+                p.size = 1 + Math.random();
+            }
+        } else if (envStyle === 'urban') {
+            // Particles form building outlines, grid streets
+            if (i < 80) {
+                // Vertical building edges
+                var bx = (Math.floor(i / 10) / 8) * w * 0.8 + w * 0.1;
+                var by = h * 0.3 + (i % 10) / 10 * h * 0.5;
+                p.targetX = bx + (Math.random() - 0.5) * 3;
+                p.targetY = by;
+            } else if (i < 140) {
+                // Horizontal grid lines (streets)
+                var gi = i - 80;
+                p.targetX = (gi / 60) * w;
+                p.targetY = h * 0.75 + (Math.floor(gi / 20)) * 30 + (Math.random() - 0.5) * 2;
+            } else {
+                // Floating data fragments
+                p.targetX = Math.random() * w;
+                p.targetY = Math.random() * h;
+                p.size = 1;
+            }
+        } else {
+            // Synthetic - geometric grids, floating shapes
+            if (i < 100) {
+                // Grid formation
+                var gx = (i % 10) / 10 * w * 0.6 + w * 0.2;
+                var gy = Math.floor(i / 10) / 10 * h * 0.6 + h * 0.2;
+                p.targetX = gx;
+                p.targetY = gy;
+            } else {
+                // Orbiting / floating geometry points
+                var angle = (i / numParticles) * Math.PI * 4;
+                var radius = 100 + Math.random() * 150;
+                p.targetX = w / 2 + Math.cos(angle) * radius;
+                p.targetY = h / 2 + Math.sin(angle) * radius;
+                p.size = 1.5 + Math.random() * 2;
+            }
+        }
+        particles.push(p);
+    }
+
+    // Generate connection lines
+    for (var li = 0; li < 40; li++) {
+        var a = Math.floor(Math.random() * numParticles);
+        var b = Math.floor(Math.random() * numParticles);
+        lines.push({ a: a, b: b, alpha: 0 });
+    }
+
+    // Colors per environment
+    var colors = {
+        natural: { particle: [140, 180, 160], line: [100, 160, 140], bg: [4, 8, 6] },
+        urban: { particle: [90, 156, 255], line: [70, 120, 200], bg: [4, 4, 12] },
+        synthetic: { particle: [176, 108, 255], line: [140, 80, 220], bg: [6, 4, 14] }
+    };
+    var col = colors[envStyle];
+
+    function animate() {
+        var elapsed = Date.now() - startTime;
+        var progress = Math.min(elapsed / constructionDuration, 1);
+        var eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+
+        // Clear with slight trail
+        ctx.fillStyle = 'rgba(' + col.bg[0] + ',' + col.bg[1] + ',' + col.bg[2] + ',' + (progress < 0.3 ? 0.15 : 0.05) + ')';
+        ctx.fillRect(0, 0, w, h);
+
+        // Draw lines (appear after 30% progress)
+        if (progress > 0.3) {
+            var lineProgress = (progress - 0.3) / 0.7;
+            ctx.lineWidth = 0.5;
+            for (var li = 0; li < lines.length; li++) {
+                var line = lines[li];
+                var pa = particles[line.a];
+                var pb = particles[line.b];
+                var dist = Math.sqrt(Math.pow(pa.x - pb.x, 2) + Math.pow(pa.y - pb.y, 2));
+                if (dist < 150) {
+                    var la = lineProgress * (1 - dist / 150) * 0.3;
+                    ctx.strokeStyle = 'rgba(' + col.line[0] + ',' + col.line[1] + ',' + col.line[2] + ',' + la + ')';
+                    ctx.beginPath();
+                    ctx.moveTo(pa.x, pa.y);
+                    ctx.lineTo(pb.x, pb.y);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Draw and move particles
+        for (var i = 0; i < particles.length; i++) {
+            var p = particles[i];
+            // Move toward target
+            p.x += (p.targetX - p.x) * eased * 0.04 * p.speed;
+            p.y += (p.targetY - p.y) * eased * 0.04 * p.speed;
+            p.alpha = Math.min(eased * 1.5, 1);
+
+            // Add slight drift after settling
+            if (progress > 0.7) {
+                p.x += Math.sin(elapsed * 0.001 + i) * 0.3;
+                p.y += Math.cos(elapsed * 0.001 + i * 0.7) * 0.2;
+            }
+
+            ctx.fillStyle = 'rgba(' + col.particle[0] + ',' + col.particle[1] + ',' + col.particle[2] + ',' + p.alpha * 0.7 + ')';
+            ctx.shadowBlur = progress > 0.5 ? 4 : 0;
+            ctx.shadowColor = 'rgba(' + col.particle[0] + ',' + col.particle[1] + ',' + col.particle[2] + ',0.3)';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * (0.5 + eased * 0.5), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+
+        // Environment-specific overlays after construction
+        if (progress > 0.6) {
+            var overlayAlpha = (progress - 0.6) / 0.4 * 0.15;
+            if (envStyle === 'natural') {
+                // Gradient sky
+                var grad = ctx.createLinearGradient(0, 0, 0, h * 0.55);
+                grad.addColorStop(0, 'rgba(20,30,40,' + overlayAlpha + ')');
+                grad.addColorStop(1, 'rgba(60,80,70,' + overlayAlpha * 0.5 + ')');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, w, h * 0.55);
+            } else if (envStyle === 'urban') {
+                // Vertical glow lines (buildings)
+                for (var bi = 0; bi < 8; bi++) {
+                    var bx2 = (bi / 8) * w * 0.8 + w * 0.1;
+                    ctx.strokeStyle = 'rgba(90,156,255,' + overlayAlpha * 0.8 + ')';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(bx2, h * 0.3);
+                    ctx.lineTo(bx2, h * 0.8);
+                    ctx.stroke();
+                }
+            } else {
+                // Geometric rings
+                ctx.strokeStyle = 'rgba(176,108,255,' + overlayAlpha + ')';
+                ctx.lineWidth = 0.5;
+                for (var ri = 1; ri <= 3; ri++) {
+                    ctx.beginPath();
+                    ctx.arc(w / 2, h / 2, ri * 80, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Show HUD after construction
+        if (progress >= 1 && !hud.classList.contains('visible')) {
+            hud.classList.add('visible');
+            constructText.classList.add('hidden');
+        }
+
+        worldAnimFrame = requestAnimationFrame(animate);
+    }
+
+    animate();
+}
+
+function stopWorld() {
+    if (worldAnimFrame) {
+        cancelAnimationFrame(worldAnimFrame);
+        worldAnimFrame = null;
+    }
 }
 
 document.getElementById('worldBack').addEventListener('click', function () {
-    document.getElementById('worldView').classList.remove('on');
+    var wv = document.getElementById('worldView');
+    wv.classList.add('disconnecting');
+
+    playTransition('warp-out', function () {
+        stopWorld();
+        wv.classList.remove('on', 'disconnecting');
+        var sp = document.getElementById('space');
+        sp.classList.add('re-enter');
+        setTimeout(function () { sp.classList.remove('re-enter'); }, 1200);
+    }, 800);
 });

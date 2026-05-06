@@ -45,7 +45,11 @@
   </div>
 
   <!-- Orb prompt -->
-  <div class="orb-prompt" id="orbPrompt">Select to browse destinations</div>
+  <div class="orb-prompt" id="orbPrompt">
+    <span class="orb-prompt-icon">&#9670;</span>
+    <span class="orb-prompt-text">Browse Destinations</span>
+    <span class="orb-prompt-sub">Tap core to enter</span>
+  </div>
 
   <!-- Top status -->
   <div class="top-status">
@@ -58,8 +62,6 @@
     <div class="top-status-item" id="topCredits"></div>
   </div>
 
-  <!-- Credit-free badge -->
-  <div class="credit-badge">Credit-Free Perceptual Access Active</div>
 
   <!-- Left Panel: Session -->
   <div class="panel-left">
@@ -72,10 +74,17 @@
       <div class="panel-row"><span class="panel-key">Duration</span><span class="panel-val" id="pDuration">00:00</span></div>
     </div>
     <div class="panel-section">
-      <div class="panel-title">Travel Credits <span class="panel-val amber" id="pCredits"></span></div>
-      <div class="panel-row"><span class="panel-key">Physical Balance</span><span class="panel-val" id="pPhysCred"></span></div>
-      <div class="panel-row"><span class="panel-key">Perceptual Cost</span><span class="panel-val green">0 TC</span></div>
+      <div class="panel-title">Access &amp; Credits</div>
       <div class="panel-row"><span class="panel-key">Access Tier</span><span class="panel-val neon" id="pTier"></span></div>
+      <div class="panel-row"><span class="panel-key">Physical TC</span><span class="panel-val amber" id="pPhysCred"></span></div>
+      <div class="panel-row"><span class="panel-key">Perceptual Mode</span><span class="panel-val green">No TC Required</span></div>
+    </div>
+    <div class="panel-section">
+      <div class="panel-title">Session Context</div>
+      <div class="panel-row"><span class="panel-key">Mode</span><span class="panel-val">Perceptual Transit</span></div>
+      <div class="panel-row"><span class="panel-key">Physical Body</span><span class="panel-val">Resting State</span></div>
+      <div class="panel-row"><span class="panel-key">NMI Firmware</span><span class="panel-val">v4.2.1</span></div>
+      <div class="panel-row"><span class="panel-key">Region</span><span class="panel-val">South Asia Node</span></div>
     </div>
   </div>
 
@@ -107,11 +116,12 @@
   </div>
 
   <!-- System Notices -->
-  <div class="notices">
-    <div class="notice"><span class="tag">SYS</span>Ground relay maintenance: Reykjavik feed may show 2-4% variance</div>
-    <div class="notice"><span class="tag">NEW</span>Archived environment added: Varanasi Ghats, 2027</div>
-    <div class="notice"><span class="tag">INFO</span>Physical transit credits unaffected by perceptual sessions</div>
-    <div class="notice"><span class="tag">GOV</span>Tier III review cycle opens Q2 2051</div>
+  <div class="notices notices-right">
+    <div class="notice"><span class="tag">SYS</span>Ground relay maintenance: Reykjavik node intermittent until 14:00 UTC</div>
+    <div class="notice"><span class="tag">NEW</span>Archived environment added: Varanasi Ghats, 2027 (pre-Kessler capture)</div>
+    <div class="notice"><span class="tag">GOV</span>Physical travel credit allocation unchanged by perceptual sessions</div>
+    <div class="notice"><span class="tag">NMI</span>Spinal interface calibration optimal. No drift detected.</div>
+    <div class="notice"><span class="tag">NET</span>Satellite-free routing active. All feeds via ground relay mesh.</div>
   </div>
 </div>
 
@@ -156,19 +166,26 @@
 
 <!-- WORLD VIEW -->
 <div class="world-view" id="worldView">
-  <div class="world-map" id="worldMap">
-    <div class="world-map-grid"></div>
-    <div class="world-map-label" id="worldMapLabel">Perceptual Environment Active</div>
-    <div class="world-map-pin" style="top:40%;left:55%"></div>
-    <div class="world-map-name" id="worldMapName"></div>
+  <canvas id="worldCanvas"></canvas>
+  <div class="world-hud">
+    <div class="world-hud-top">
+      <div class="world-hud-label" id="worldLabel"></div>
+      <div class="world-hud-status"><span class="wls-dot"></span>Perceptual Link Active</div>
+    </div>
+    <div class="world-hud-center" id="worldCenter">
+      <div class="world-name-display" id="worldNameDisplay"></div>
+      <div class="world-type-display" id="worldTypeDisplay"></div>
+    </div>
+    <div class="world-hud-bottom">
+      <div class="world-info-bar">
+        <span class="wib-item">Fidelity: <span class="wib-val" id="wibFidelity"></span></span>
+        <span class="wib-item">Channels: <span class="wib-val">5/5</span></span>
+        <span class="wib-item">Override: <span class="wib-val" style="color:var(--green)">Full</span></span>
+      </div>
+      <div class="world-back" id="worldBack">Disconnect</div>
+    </div>
   </div>
-  <div class="world-info" id="worldInfo">
-    <div class="world-info-item">Type: <span class="wi-val" id="wiType"></span></div>
-    <div class="world-info-item">Fidelity: <span class="wi-val" id="wiFidelity"></span></div>
-    <div class="world-info-item">Channels: <span class="wi-val">5/5</span></div>
-    <div class="world-info-item">Credits Used: <span class="wi-val" style="color:var(--green)">0 TC</span></div>
-  </div>
-  <div class="world-back" id="worldBack">Disconnect</div>
+  <div class="world-construct-text" id="worldConstructText">Constructing perception</div>
 </div>
 
 <!-- System State -->
